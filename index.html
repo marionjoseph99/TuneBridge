@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TuneBridge — Serverless Spotify to YouTube Music Transfer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090b10;
+      color: #f1f5f9;
+    }
+    .glass-card {
+      background: rgba(17, 22, 33, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #1DB954 0%, #3b82f6 50%, #FF0033 100%);
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#090b10]/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl brand-gradient flex items-center justify-center shadow-lg shadow-emerald-500/10 shrink-0">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">TuneBridge</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+              100% Client-Side
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate">Spotify → YouTube Music without a backend</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnOpenGuide" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">API Setup Guide</span>
+          <span class="sm:hidden">Setup</span>
+        </button>
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Client IDs</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Stepper / Status Bar -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <!-- Spotify Connection Card -->
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#1DB954]/15 border border-[#1DB954]/30 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-[#1DB954]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-slate-400">Source: Spotify</div>
+            <div id="spotifyStatusText" class="text-sm font-semibold text-white truncate">Not connected</div>
+          </div>
+        </div>
+        <button id="btnConnectSpotify" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1DB954] hover:bg-[#1ed760] text-black transition shrink-0">
+          Connect
+        </button>
+      </div>
+
+      <!-- YouTube Music Connection Card -->
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#FF0033]/15 border border-[#FF0033]/30 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-[#FF0033]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-slate-400">Destination: YT Music</div>
+            <div id="ytStatusText" class="text-sm font-semibold text-white truncate">Not connected</div>
+          </div>
+        </div>
+        <button id="btnConnectYT" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#FF0033] hover:bg-[#ff1a47] text-white transition shrink-0">
+          Connect
+        </button>
+      </div>
+
+      <!-- Quota & Cache Card -->
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
+            <i data-lucide="gauge" class="w-5 h-5 text-sky-400"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-slate-400">Est. YT API Quota</div>
+            <div id="quotaEstimateText" class="text-sm font-semibold text-white truncate">0 / 10,000 units</div>
+          </div>
+        </div>
+        <button id="btnClearCache" type="button" title="Clear cached YouTube video matches" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition shrink-0">
+          Cache: <span id="cacheCount">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Source Loader & Playlist Selector -->
+      <div class="lg:col-span-4 space-y-5">
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">1. Load Source Playlist</h2>
+            <button id="btnLoadDemo" type="button" class="text-xs font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition">
+              Load Demo
+            </button>
+          </div>
+
+          <!-- Source Tabs -->
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/40 border border-white/5">
+            <button type="button" data-source-tab="spotify" class="source-tab-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-white transition">
+              Spotify
+            </button>
+            <button type="button" data-source-tab="file" class="source-tab-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              CSV / JSON
+            </button>
+            <button type="button" data-source-tab="paste" class="source-tab-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              Paste Text
+            </button>
+          </div>
+
+          <!-- Tab: Spotify -->
+          <div id="tabSpotify" class="space-y-3">
+            <div id="spotifyLoggedOutHint" class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-3 text-xs text-emerald-200 space-y-2">
+              <p>Connect your Spotify account using <strong>PKCE OAuth</strong> (no backend needed), or import an Exportify CSV / paste tracks in the other tabs.</p>
+            </div>
+
+            <div id="spotifyPlaylistPicker" class="hidden space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-400">Your Spotify Playlists</span>
+                <button id="btnRefreshSpotify" type="button" class="text-xs text-emerald-400 hover:text-emerald-300">Refresh</button>
+              </div>
+              <div id="spotifyPlaylistsList" class="max-h-60 overflow-y-auto scrollbar-thin space-y-1.5 pr-1"></div>
+            </div>
+
+            <div class="pt-2 border-t border-white/10 space-y-2">
+              <label for="spotifyUrlInput" class="block text-xs font-medium text-slate-400">Or fetch by Spotify Playlist URL / ID</label>
+              <div class="flex gap-2">
+                <input id="spotifyUrlInput" type="text" placeholder="https://open.spotify.com/playlist/..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+                <button id="btnFetchPlaylistUrl" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white transition shrink-0">
+                  Fetch
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: CSV / JSON -->
+          <div id="tabFile" class="hidden space-y-3">
+            <label for="fileDropInput" class="block border-2 border-dashed border-white/15 hover:border-emerald-500/50 rounded-xl p-5 text-center cursor-pointer transition bg-black/20">
+              <i data-lucide="upload-cloud" class="w-7 h-7 text-slate-400 mx-auto mb-2"></i>
+              <p class="text-xs font-semibold text-slate-200">Click to upload CSV or JSON</p>
+              <p class="text-[11px] text-slate-400 mt-1">Supports Exportify CSV, Spotify GDPR JSON, or TuneBridge JSON</p>
+              <input id="fileDropInput" type="file" accept=".csv,.json,.txt" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Tab: Paste Text -->
+          <div id="tabPaste" class="hidden space-y-3">
+            <label for="pasteTracksInput" class="block text-xs font-medium text-slate-400">Paste one track per line (Artist - Title)</label>
+            <textarea id="pasteTracksInput" rows="6" placeholder="Daft Punk - Instant Crush&#10;Tame Impala - The Less I Know The Better&#10;M83 - Midnight City" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 scrollbar-thin"></textarea>
+            <button id="btnParsePasted" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-black transition">
+              Parse Tracks
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3: Destination & Transfer Controls -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">3. Transfer to YouTube Music</h2>
+
+          <div class="space-y-3">
+            <div>
+              <label for="targetPlaylistName" class="block text-xs font-medium text-slate-400 mb-1">Destination Playlist Name</label>
+              <input id="targetPlaylistName" type="text" value="My Transferred Playlist" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:border-[#FF0033]" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="targetPrivacy" class="block text-xs font-medium text-slate-400 mb-1">Privacy</label>
+                <select id="targetPrivacy" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#FF0033]">
+                  <option value="private">Private</option>
+                  <option value="unlisted">Unlisted</option>
+                  <option value="public">Public</option>
+                </select>
+              </div>
+              <div>
+                <label for="matchMode" class="block text-xs font-medium text-slate-400 mb-1">Match Strategy</label>
+                <select id="matchMode" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#FF0033]">
+                  <option value="audio">Prefer Topic / Audio</option>
+                  <option value="official">Any Official Video</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="transferProgressBox" class="hidden space-y-2 pt-2 border-t border-white/10">
+            <div class="flex items-center justify-between text-xs">
+              <span id="transferPhaseLabel" class="font-medium text-slate-300">Ready</span>
+              <span id="transferPercentLabel" class="font-semibold text-white">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div id="transferProgressBar" class="h-full brand-gradient transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Added: <strong id="statAdded" class="text-emerald-400">0</strong></span>
+              <span>Cached: <strong id="statCached" class="text-sky-400">0</strong></span>
+              <span>Failed: <strong id="statFailed" class="text-rose-400">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="space-y-2 pt-1">
+            <button id="btnStartTransfer" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-[#FF0033] hover:bg-[#ff1a47] disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center gap-2 transition shadow-lg shadow-rose-500/20">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span id="btnStartLabel">Start Live Transfer</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSimulateTransfer" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Simulate Run</span>
+              </button>
+              <button id="btnExportManifest" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Created Playlist Banner -->
+          <div id="createdPlaylistBanner" class="hidden rounded-xl bg-emerald-500/15 border border-emerald-500/30 p-3 space-y-2">
+            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+              <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+              <span>Playlist created on YouTube Music!</span>
+            </div>
+            <a id="createdPlaylistLink" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg transition">
+              <span>Open in YouTube Music</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Tracklist & Match Inspector -->
+      <div class="lg:col-span-8 glass-card rounded-2xl p-5 flex flex-col min-h-[540px]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">2. Review &amp; Match Tracks</h2>
+            <p id="playlistSummaryText" class="text-xs text-slate-400 mt-0.5">0 tracks loaded</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="trackFilterInput" type="text" placeholder="Filter tracks..." class="pl-8 pr-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-40 sm:w-48" />
+            </div>
+            <button id="btnSelectAll" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition">
+              Toggle All
+            </button>
+          </div>
+        </div>
+
+        <!-- Track List -->
+        <div id="trackListContainer" class="flex-1 overflow-y-auto scrollbar-thin divide-y divide-white/5 mt-2 max-h-[560px]">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Client IDs Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+          OAuth Client IDs (Stored Locally)
+        </h3>
+        <button id="btnCloseSettings" type="button" class="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Because this app runs 100% in your browser with no backend, it uses <strong>Spotify PKCE</strong> and <strong>Google OAuth 2.0</strong> directly. Your Client IDs stay in your browser's local storage.
+      </p>
+
+      <div class="space-y-4">
+        <div>
+          <label for="inputSpotifyClientId" class="block text-xs font-semibold text-slate-300 mb-1">Spotify Client ID</label>
+          <input id="inputSpotifyClientId" type="text" placeholder="e.g. 8a2f1c4b9e..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-[#1DB954]" />
+        </div>
+
+        <div>
+          <label for="inputGoogleClientId" class="block text-xs font-semibold text-slate-300 mb-1">Google OAuth 2.0 Client ID (Web Application)</label>
+          <input id="inputGoogleClientId" type="text" placeholder="e.g. 123456789-abc.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-[#FF0033]" />
+        </div>
+
+        <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-300">Current Redirect URI (add to both consoles)</span>
+            <button id="btnCopyRedirect" type="button" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300">Copy URI</button>
+          </div>
+          <code id="redirectUriDisplay" class="block text-[11px] text-emerald-300 break-all"></code>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCancelSettings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300">Cancel</button>
+        <button id="btnSaveSettings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-black">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Setup Guide Modal -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto scrollbar-thin">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i>
+          Zero-Backend Setup Guide
+        </h3>
+        <button id="btnCloseGuide" type="button" class="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+        <div class="rounded-xl bg-white/5 border border-white/10 p-4 space-y-2">
+          <h4 class="font-bold text-[#1DB954] text-sm">1. Spotify App (PKCE — No Client Secret Needed)</h4>
+          <ol class="list-decimal list-inside space-y-1 text-slate-300">
+            <li>Open the <strong>Spotify Developer Dashboard</strong> and create an app.</li>
+            <li>Add your hosted page URL (shown in Client IDs) under <strong>Redirect URIs</strong>.</li>
+            <li>Check <strong>Web API</strong> and copy the <strong>Client ID</strong> into TuneBridge.</li>
+          </ol>
+        </div>
+
+        <div class="rounded-xl bg-white/5 border border-white/10 p-4 space-y-2">
+          <h4 class="font-bold text-[#FF0033] text-sm">2. YouTube Data API v3 (Google Cloud)</h4>
+          <ol class="list-decimal list-inside space-y-1 text-slate-300">
+            <li>In <strong>Google Cloud Console</strong>, enable <strong>YouTube Data API v3</strong>.</li>
+            <li>Create an <strong>OAuth 2.0 Client ID</strong> (type: Web application).</li>
+            <li>Add your page origin to <strong>Authorized JavaScript origins</strong> and your full page URL to <strong>Authorized redirect URIs</strong>.</li>
+            <li>Note: Default YouTube API quota is 10,000 units/day (~65 tracks/day: 100 units per search + 50 per insert). TuneBridge caches matched video IDs locally so retries cost 0 search units.</li>
+          </ol>
+        </div>
+
+        <div class="rounded-xl bg-sky-500/10 border border-sky-500/20 p-4 space-y-1">
+          <h4 class="font-bold text-sky-300 text-sm">3. No API Keys? Use CSV / Paste + 1-Click Links</h4>
+          <p>You can export any Spotify playlist with Exportify (CSV) or paste tracks directly, then use <strong>Simulate Run</strong> or <strong>Open in YT Music</strong> links per track without configuring OAuth.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    // ---------- State ----------
+    const STORAGE_KEY = 'tunebridge_state_v1';
+    const CACHE_KEY = 'tunebridge_yt_cache_v1';
+
+    const DEMO_TRACKS = [
+      { id: 'd1', title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We\'re Dreaming', durationMs: 243000 },
+      { id: 'd2', title: 'Instant Crush', artist: 'Daft Punk, Julian Casablancas', album: 'Random Access Memories', durationMs: 337000 },
+      { id: 'd3', title: 'The Less I Know The Better', artist: 'Tame Impala', album: 'Currents', durationMs: 216000 },
+      { id: 'd4', title: 'Blinding Lights', artist: 'The Weeknd', album: 'After Hours', durationMs: 200000 },
+      { id: 'd5', title: 'Runaway', artist: 'AURORA', album: 'All My Demons Greeting Me as a Friend', durationMs: 248000 },
+      { id: 'd6', title: 'Resonance', artist: 'HOME', album: 'Odyssey', durationMs: 212000 },
+      { id: 'd7', title: 'Do I Wanna Know?', artist: 'Arctic Monkeys', album: 'AM', durationMs: 272000 },
+      { id: 'd8', title: 'Electric Feel', artist: 'MGMT', album: 'Oracular Spectacular', durationMs: 229000 },
+      { id: 'd9', title: 'Dreams', artist: 'Fleetwood Mac', album: 'Rumours', durationMs: 257000 },
+      { id: 'd10', title: 'Redbone', artist: 'Childish Gambino', album: 'Awaken, My Love!', durationMs: 326000 }
+    ];
+
+    const state = {
+      spotifyClientId: '',
+      googleClientId: '',
+      spotifyToken: '',
+      spotifyExpiresAt: 0,
+      spotifyUser: null,
+      ytToken: '',
+      ytExpiresAt: 0,
+      ytChannelName: '',
+      playlists: [],
+      tracks: [],
+      filterQuery: '',
+      isTransferring: false,
+      isPaused: false,
+      ytCache: {},
+      createdPlaylistId: ''
+    };
+
+    // ---------- Safe Storage Helpers ----------
+    function safeGetStorage(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function getRedirectUri() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    // ---------- Toast Notifications ----------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-800 border-white/15 text-slate-100',
+        success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
+        warn: 'bg-amber-950/90 border-amber-500/40 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    // ---------- PKCE Helpers for Spotify ----------
+    function generateRandomString(length) {
+      const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+      const values = crypto.getRandomValues(new Uint8Array(length));
+      return Array.from(values, x => possible[x % possible.length]).join('');
+    }
+
+    async function sha256(plain) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(plain);
+      return window.crypto.subtle.digest('SHA-256', data);
+    }
+
+    function base64urlencode(a) {
+      let str = '';
+      const bytes = new Uint8Array(a);
+      for (let i = 0; i < bytes.byteLength; i++) {
+        str += String.fromCharCode(bytes[i]);
+      }
+      return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    async function startSpotifyAuth() {
+      if (!state.spotifyClientId.trim()) {
+        openSettingsModal();
+        showToast('Enter your Spotify Client ID first.', 'warn');
+        return;
+      }
+      const verifier = generateRandomString(64);
+      const hashed = await sha256(verifier);
+      const challenge = base64urlencode(hashed);
+      safeSetStorage('spotify_pkce_verifier', verifier);
+
+      const params = new URLSearchParams({
+        client_id: state.spotifyClientId.trim(),
+        response_type: 'code',
+        redirect_uri: getRedirectUri(),
+        scope: 'playlist-read-private playlist-read-collaborative user-library-read',
+        code_challenge_method: 'S256',
+        code_challenge: challenge,
+        state: 'spotify_pkce'
+      });
+      window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+    }
+
+    async function handleSpotifyCallback(code) {
+      const verifier = safeGetStorage('spotify_pkce_verifier');
+      if (!verifier || !state.spotifyClientId) return;
+
+      try {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: state.spotifyClientId.trim(),
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: getRedirectUri(),
+            code_verifier: verifier
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error_description || 'Spotify token exchange failed');
+
+        state.spotifyToken = data.access_token;
+        state.spotifyExpiresAt = Date.now() + (data.expires_in * 1000);
+        persistAuthState();
+        window.history.replaceState({}, document.title, getRedirectUri());
+        showToast('Connected to Spotify!', 'success');
+        await fetchSpotifyProfileAndPlaylists();
+      } catch (err) {
+        showToast(err.message || 'Spotify login failed', 'error');
+      }
+    }
+
+    async function fetchSpotifyProfileAndPlaylists() {
+      if (!state.spotifyToken || Date.now() > state.spotifyExpiresAt) {
+        state.spotifyToken = '';
+        updateConnectionUI();
+        return;
+      }
+      try {
+        const [meRes, plRes] = await Promise.all([
+          fetch('https://api.spotify.com/v1/me', { headers: { Authorization: `Bearer ${state.spotifyToken}` } }),
+          fetch('https://api.spotify.com/v1/me/playlists?limit=50', { headers: { Authorization: `Bearer ${state.spotifyToken}` } })
+        ]);
+        if (!meRes.ok || !plRes.ok) throw new Error('Spotify session expired');
+        const me = await meRes.json();
+        const plData = await plRes.json();
+        state.spotifyUser = me.display_name || me.id;
+        state.playlists = plData.items || [];
+        updateConnectionUI();
+        renderSpotifyPlaylists();
+      } catch (err) {
+        state.spotifyToken = '';
+        updateConnectionUI();
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadSpotifyPlaylistById(playlistId, playlistName) {
+      if (!state.spotifyToken) {
+        showToast('Connect Spotify first to fetch playlists via API.', 'warn');
+        return;
+      }
+      try {
+        showToast(`Loading "${playlistName || playlistId}"...`, 'info');
+        let url = `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks?limit=100`;
+        const collected = [];
+        while (url) {
+          const res = await fetch(url, { headers: { Authorization: `Bearer ${state.spotifyToken}` } });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || 'Failed to load playlist tracks');
+          for (const item of (data.items || [])) {
+            const t = item.track;
+            if (!t || !t.name) continue;
+            collected.push({
+              id: t.id || `sp_${collected.length}`,
+              title: t.name,
+              artist: (t.artists || []).map(a => a.name).join(', '),
+              album: t.album?.name || '',
+              durationMs: t.duration_ms || 0
+            });
+          }
+          url = data.next;
+        }
+        if (playlistName) {
+          document.getElementById('targetPlaylistName').value = playlistName;
+        }
+        setTracks(collected);
+        showToast(`Loaded ${collected.length} tracks from Spotify`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ---------- Google / YouTube OAuth ----------
+    function startYouTubeAuth() {
+      if (!state.googleClientId.trim()) {
+        openSettingsModal();
+        showToast('Enter your Google OAuth Client ID first.', 'warn');
+        return;
+      }
+      const params = new URLSearchParams({
+        client_id: state.googleClientId.trim(),
+        redirect_uri: getRedirectUri(),
+        response_type: 'token',
+        scope: 'https://www.googleapis.com/auth/youtube',
+        include_granted_scopes: 'true',
+        state: 'yt_oauth'
+      });
+      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+    }
+
+    async function handleYouTubeHashCallback(hashParams) {
+      const token = hashParams.get('access_token');
+      const expiresIn = Number(hashParams.get('expires_in') || 3600);
+      if (!token) return;
+      state.ytToken = token;
+      state.ytExpiresAt = Date.now() + (expiresIn * 1000);
+      persistAuthState();
+      window.history.replaceState({}, document.title, getRedirectUri());
+      await fetchYouTubeChannel();
+      showToast('Connected to YouTube Music!', 'success');
+    }
+
+    async function fetchYouTubeChannel() {
+      if (!state.ytToken || Date.now() > state.ytExpiresAt) {
+        state.ytToken = '';
+        updateConnectionUI();
+        return;
+      }
+      try {
+        const res = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+          headers: { Authorization: `Bearer ${state.ytToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'YouTube auth error');
+        state.ytChannelName = data.items?.[0]?.snippet?.title || 'YouTube Account';
+        updateConnectionUI();
+      } catch (err) {
+        state.ytToken = '';
+        updateConnectionUI();
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ---------- Track Normalization & Scoring ----------
+    function setTracks(rawList) {
+      state.tracks = rawList.map((t, idx) => {
+        const query = `${t.artist} - ${t.title}`.trim();
+        const cached = state.ytCache[query.toLowerCase()];
+        return {
+          id: t.id || `trk_${idx}_${Date.now()}`,
+          title: t.title || 'Unknown Title',
+          artist: t.artist || 'Unknown Artist',
+          album: t.album || '',
+          query,
+          selected: true,
+          status: cached ? 'cached' : 'pending',
+          ytVideoId: cached ? cached.videoId : '',
+          ytTitle: cached ? cached.ytTitle : '',
+          errorMsg: ''
+        };
+      });
+      state.createdPlaylistId = '';
+      document.getElementById('createdPlaylistBanner').classList.add('hidden');
+      document.getElementById('transferProgressBox').classList.add('hidden');
+      renderTracks();
+      updateQuotaEstimate();
+    }
+
+    function scoreYouTubeCandidate(item, track, mode) {
+      const title = (item.snippet?.title || '').toLowerCase();
+      const channel = (item.snippet?.channelTitle || '').toLowerCase();
+      const tTitle = track.title.toLowerCase();
+      const tArtist = track.artist.split(',')[0].trim().toLowerCase();
+      let score = 0;
+
+      if (title.includes(tTitle)) score += 40;
+      if (title.includes(tArtist) || channel.includes(tArtist)) score += 30;
+      if (mode === 'audio') {
+        if (channel.includes(' - topic')) score += 35;
+        if (title.includes('official audio') || title.includes('audio')) score += 15;
+      } else {
+        if (title.includes('official music video') || title.includes('official video')) score += 25;
+      }
+      if (!tTitle.includes('karaoke') && title.includes('karaoke')) score -= 60;
+      if (!tTitle.includes('cover') && title.includes('cover')) score -= 40;
+      if (!tTitle.includes('slowed') && title.includes('slowed')) score -= 40;
+      if (!tTitle.includes('live') && title.includes('live')) score -= 15;
+      return score;
+    }
+
+    // ---------- CSV / JSON / Text Parsers ----------
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cell.trim());
+            cell = '';
+          } else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+            if (ch === '\r') i++;
+            row.push(cell.trim());
+            if (row.some(Boolean)) rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(Boolean)) rows.push(row);
+      }
+      if (rows.length < 2) return [];
+
+      const headers = rows[0].map(h => h.toLowerCase());
+      const titleIdx = headers.findIndex(h => h.includes('track name') || h === 'title' || h === 'name' || h === 'song');
+      const artistIdx = headers.findIndex(h => h.includes('artist'));
+      const albumIdx = headers.findIndex(h => h.includes('album'));
+
+      if (titleIdx === -1) return [];
+      return rows.slice(1).map((r, idx) => ({
+        id: `csv_${idx}`,
+        title: r[titleIdx] || '',
+        artist: artistIdx >= 0 ? (r[artistIdx] || '') : '',
+        album: albumIdx >= 0 ? (r[albumIdx] || '') : ''
+      })).filter(t => t.title);
+    }
+
+    function parseLineText(text) {
+      return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map((line, idx) => {
+        const cleaned = line.replace(/^\d+[\.\)]\s*/, '');
+        const sepIdx = cleaned.indexOf(' - ');
+        if (sepIdx > 0) {
+          return {
+            id: `txt_${idx}`,
+            artist: cleaned.slice(0, sepIdx).trim(),
+            title: cleaned.slice(sepIdx + 3).trim(),
+            album: ''
+          };
+        }
+        return { id: `txt_${idx}`, artist: '', title: cleaned, album: '' };
+      });
+    }
+
+    // ---------- Transfer Engine (Live & Simulation) ----------
+    async function runTransfer(simulate = false) {
+      const selectedTracks = state.tracks.filter(t => t.selected);
+      if (selectedTracks.length === 0) {
+        showToast('Select at least one track to transfer.', 'warn');
+        return;
+      }
+
+      if (!simulate && (!state.ytToken || Date.now() > state.ytExpiresAt)) {
+        showToast('Connect YouTube Music first, or use "Simulate Run" to test.', 'warn');
+        return;
+      }
+
+      if (state.isTransferring) {
+        state.isPaused = !state.isPaused;
+        document.getElementById('btnStartLabel').textContent = state.isPaused ? 'Resume Transfer' : 'Pause Transfer';
+        return;
+      }
+
+      state.isTransferring = true;
+      state.isPaused = false;
+      const btnStart = document.getElementById('btnStartTransfer');
+      const btnSim = document.getElementById('btnSimulateTransfer');
+      btnSim.disabled = true;
+      document.getElementById('btnStartLabel').textContent = simulate ? 'Simulating...' : 'Pause Transfer';
+      document.getElementById('transferProgressBox').classList.remove('hidden');
+
+      const playlistName = document.getElementById('targetPlaylistName').value.trim() || 'Transferred Playlist';
+      const privacyStatus = document.getElementById('targetPrivacy').value;
+      const matchMode = document.getElementById('matchMode').value;
+
+      let added = 0;
+      let cachedUsed = 0;
+      let failed = 0;
+
+      try {
+        // 1. Create YouTube Playlist if not already created
+        if (!state.createdPlaylistId) {
+          document.getElementById('transferPhaseLabel').textContent = 'Creating YouTube Music playlist...';
+          if (simulate) {
+            await sleep(450);
+            state.createdPlaylistId = 'PL_SIMULATED_DEMO_ID';
+          } else {
+            const createRes = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet,status', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${state.ytToken}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                snippet: {
+                  title: playlistName,
+                  description: 'Transferred client-side from Spotify via TuneBridge.'
+                },
+                status: { privacyStatus }
+              })
+            });
+            const createData = await createRes.json();
+            if (!createRes.ok) throw new Error(createData.error?.message || 'Failed to create playlist');
+            state.createdPlaylistId = createData.id;
+          }
+        }
+
+        // 2. Process each selected track
+        for (let i = 0; i < selectedTracks.length; i++) {
+          while (state.isPaused) {
+            document.getElementById('transferPhaseLabel').textContent = 'Paused';
+            await sleep(250);
+          }
+
+          const track = selectedTracks[i];
+          if (track.status === 'added') {
+            added++;
+            continue;
+          }
+
+          document.getElementById('transferPhaseLabel').textContent = `Processing ${i + 1} of ${selectedTracks.length}: ${track.title}`;
+          const pct = Math.round(((i) / selectedTracks.length) * 100);
+          document.getElementById('transferProgressBar').style.width = `${pct}%`;
+          document.getElementById('transferPercentLabel').textContent = `${pct}%`;
+
+          try {
+            // Search YouTube if not cached
+            if (!track.ytVideoId) {
+              track.status = 'searching';
+              renderTracks();
+
+              if (simulate) {
+                await sleep(220);
+                track.ytVideoId = `sim_${track.id}`;
+                track.ytTitle = `${track.artist} - ${track.title} (Topic Audio)`;
+              } else {
+                const q = encodeURIComponent(track.query);
+                const searchRes = await fetch(
+                  `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=${q}`,
+                  { headers: { Authorization: `Bearer ${state.ytToken}` } }
+                );
+                const searchData = await searchRes.json();
+                if (!searchRes.ok) throw new Error(searchData.error?.message || 'YouTube search failed');
+
+                const candidates = searchData.items || [];
+                if (candidates.length === 0) throw new Error('No match found on YouTube');
+
+                candidates.sort((a, b) => scoreYouTubeCandidate(b, track, matchMode) - scoreYouTubeCandidate(a, track, matchMode));
+                const best = candidates[0];
+                track.ytVideoId = best.id.videoId;
+                track.ytTitle = best.snippet?.title || track.query;
+
+                // Cache match locally
+                state.ytCache[track.query.toLowerCase()] = {
+                  videoId: track.ytVideoId,
+                  ytTitle: track.ytTitle
+                };
+                safeSetStorage(CACHE_KEY, state.ytCache);
+                updateCacheCount();
+              }
+            } else {
+              cachedUsed++;
+            }
+
+            // Insert into playlist
+            if (simulate) {
+              await sleep(160);
+            } else {
+              const insertRes = await fetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${state.ytToken}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  snippet: {
+                    playlistId: state.createdPlaylistId,
+                    resourceId: {
+                      kind: 'youtube#video',
+                      videoId: track.ytVideoId
+                    }
+                  }
+                })
+              });
+              const insertData = await insertRes.json();
+              if (!insertRes.ok) throw new Error(insertData.error?.message || 'Insert failed');
+            }
+
+            track.status = 'added';
+            track.errorMsg = '';
+            added++;
+          } catch (err) {
+            track.status = 'failed';
+            track.errorMsg = err.message;
+            failed++;
+          }
+
+          document.getElementById('statAdded').textContent = String(added);
+          document.getElementById('statCached').textContent = String(cachedUsed);
+          document.getElementById('statFailed').textContent = String(failed);
+          renderTracks();
+        }
+
+        document.getElementById('transferProgressBar').style.width = '100%';
+        document.getElementById('transferPercentLabel').textContent = '100%';
+        document.getElementById('transferPhaseLabel').textContent = simulate ? 'Simulation complete' : 'Transfer complete';
+
+        if (!simulate && state.createdPlaylistId) {
+          const banner = document.getElementById('createdPlaylistBanner');
+          const link = document.getElementById('createdPlaylistLink');
+          link.href = `https://music.youtube.com/playlist?list=${encodeURIComponent(state.createdPlaylistId)}`;
+          banner.classList.remove('hidden');
+        }
+        showToast(simulate ? `Simulated ${added} tracks successfully!` : `Transferred ${added} tracks to YouTube Music!`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Transfer halted', 'error');
+      } finally {
+        state.isTransferring = false;
+        state.isPaused = false;
+        btnSim.disabled = false;
+        btnStart.disabled = false;
+        document.getElementById('btnStartLabel').textContent = 'Start Live Transfer';
+        updateQuotaEstimate();
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // ---------- Rendering ----------
+    function updateConnectionUI() {
+      const spText = document.getElementById('spotifyStatusText');
+      const spBtn = document.getElementById('btnConnectSpotify');
+      const spHint = document.getElementById('spotifyLoggedOutHint');
+      const spPicker = document.getElementById('spotifyPlaylistPicker');
+
+      if (state.spotifyToken) {
+        spText.textContent = state.spotifyUser ? `Connected (${state.spotifyUser})` : 'Connected';
+        spBtn.textContent = 'Disconnect';
+        spHint.classList.add('hidden');
+        spPicker.classList.remove('hidden');
+      } else {
+        spText.textContent = 'Not connected';
+        spBtn.textContent = 'Connect';
+        spHint.classList.remove('hidden');
+        spPicker.classList.add('hidden');
+      }
+
+      const ytText = document.getElementById('ytStatusText');
+      const ytBtn = document.getElementById('btnConnectYT');
+      if (state.ytToken) {
+        ytText.textContent = state.ytChannelName || 'Connected';
+        ytBtn.textContent = 'Disconnect';
+      } else {
+        ytText.textContent = 'Not connected';
+        ytBtn.textContent = 'Connect';
+      }
+    }
+
+    function renderSpotifyPlaylists() {
+      const list = document.getElementById('spotifyPlaylistsList');
+      list.innerHTML = '';
+      if (!state.playlists.length) {
+        list.innerHTML = '<div class="text-xs text-slate-500 py-3 text-center">No playlists found</div>';
+        return;
+      }
+      state.playlists.forEach(pl => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 flex items-center justify-between gap-2 transition';
+        btn.innerHTML = `
+          <span class="text-xs font-medium text-white truncate"></span>
+          <span class="text-[11px] text-slate-400 shrink-0">${pl.tracks?.total ?? 0} tracks</span>
+        `;
+        btn.querySelector('span').textContent = pl.name;
+        btn.addEventListener('click', () => loadSpotifyPlaylistById(pl.id, pl.name));
+        list.appendChild(btn);
+      });
+    }
+
+    function updateQuotaEstimate() {
+      const selected = state.tracks.filter(t => t.selected);
+      const uncached = selected.filter(t => !t.ytVideoId).length;
+      const units = selected.length > 0 ? (50 + uncached * 100 + selected.length * 50) : 0;
+      const el = document.getElementById('quotaEstimateText');
+      el.textContent = `${units.toLocaleString()} / 10,000 units`;
+      el.className = units > 10000
+        ? 'text-sm font-semibold text-amber-400 truncate'
+        : 'text-sm font-semibold text-white truncate';
+    }
+
+    function updateCacheCount() {
+      document.getElementById('cacheCount').textContent = String(Object.keys(state.ytCache).length);
+    }
+
+    function renderTracks() {
+      const container = document.getElementById('trackListContainer');
+      const summary = document.getElementById('playlistSummaryText');
+      const selectedCount = state.tracks.filter(t => t.selected).length;
+      summary.textContent = `${state.tracks.length} tracks loaded · ${selectedCount} selected for transfer`;
+
+      const q = state.filterQuery.toLowerCase();
+      const filtered = state.tracks.filter(t =>
+        !q ||
+        t.title.toLowerCase().includes(q) ||
+        t.artist.toLowerCase().includes(q) ||
+        t.query.toLowerCase().includes(q)
+      );
+
+      container.innerHTML = '';
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-16 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+              <i data-lucide="music" class="w-6 h-6 text-slate-500"></i>
+            </div>
+            <p class="text-sm font-medium text-slate-300">No tracks to display</p>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Connect Spotify, upload a CSV/JSON export, paste tracks, or click "Load Demo" to begin.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const statusBadges = {
+        pending: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/5 text-slate-400 border border-white/10">Pending</span>',
+        searching: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Searching...</span>',
+        cached: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Cached Match</span>',
+        matched: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Matched</span>',
+        added: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Added</span>',
+        failed: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40">Failed</span>'
+      };
+
+      filtered.forEach(track => {
+        const row = document.createElement('div');
+        row.className = 'py-3 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02] rounded-xl transition';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-start gap-3 min-w-0 flex-1';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = track.selected;
+        checkbox.className = 'mt-1 rounded border-white/20 bg-black/40 text-emerald-500 focus:ring-emerald-500 cursor-pointer';
+        checkbox.addEventListener('change', () => {
+          track.selected = checkbox.checked;
+          summary.textContent = `${state.tracks.length} tracks loaded · ${state.tracks.filter(t => t.selected).length} selected for transfer`;
+          updateQuotaEstimate();
+        });
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1 space-y-1';
+
+        const titleLine = document.createElement('div');
+        titleLine.className = 'flex items-center gap-2 flex-wrap';
+        const titleEl = document.createElement('span');
+        titleEl.className = 'text-sm font-semibold text-white truncate';
+        titleEl.textContent = track.title;
+        const artistEl = document.createElement('span');
+        artistEl.className = 'text-xs text-slate-400 truncate';
+        artistEl.textContent = track.artist ? `by ${track.artist}` : '';
+        titleLine.appendChild(titleEl);
+        if (track.artist) titleLine.appendChild(artistEl);
+
+        const queryWrap = document.createElement('div');
+        queryWrap.className = 'flex items-center gap-2';
+        const queryInput = document.createElement('input');
+        queryInput.type = 'text';
+        queryInput.value = track.query;
+        queryInput.title = 'Edit YouTube Music search query';
+        queryInput.className = 'w-full max-w-md px-2 py-1 rounded-lg bg-black/30 border border-white/5 focus:border-sky-500/50 text-[11px] text-slate-300 focus:outline-none';
+        queryInput.addEventListener('change', () => {
+          track.query = queryInput.value.trim() || `${track.artist} - ${track.title}`;
+          track.ytVideoId = '';
+          track.status = 'pending';
+          updateQuotaEstimate();
+          renderTracks();
+        });
+        queryWrap.appendChild(queryInput);
+
+        info.appendChild(titleLine);
+        info.appendChild(queryWrap);
+        if (track.errorMsg) {
+          const errEl = document.createElement('div');
+          errEl.className = 'text-[11px] text-rose-400';
+          errEl.textContent = track.errorMsg;
+          info.appendChild(errEl);
+        }
+
+        left.appendChild(checkbox);
+        left.appendChild(info);
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2 shrink-0 pl-7 sm:pl-0';
+        right.innerHTML = statusBadges[track.status] || statusBadges.pending;
+
+        const ytLink = document.createElement('a');
+        ytLink.href = track.ytVideoId && !track.ytVideoId.startsWith('sim_')
+          ? `https://music.youtube.com/watch?v=${encodeURIComponent(track.ytVideoId)}`
+          : `https://music.youtube.com/search?q=${encodeURIComponent(track.query)}`;
+        ytLink.target = '_blank';
+        ytLink.rel = 'noopener noreferrer';
+        ytLink.title = 'Open in YouTube Music';
+        ytLink.className = 'p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition';
+        ytLink.innerHTML = '<i data-lucide="external-link" class="w-3.5 h-3.5"></i>';
+
+        right.appendChild(ytLink);
+        row.appendChild(left);
+        row.appendChild(right);
+        container.appendChild(row);
+      });
+
+      lucide.createIcons();
+    }
+
+    // ---------- Export CSV ----------
+    function exportManifestCSV() {
+      if (!state.tracks.length) {
+        showToast('No tracks to export.', 'warn');
+        return;
+      }
+      const header = ['Title', 'Artist', 'Album', 'Search Query', 'Status', 'YouTube Video ID', 'YouTube Music URL'];
+      const rows = state.tracks.map(t => [
+        t.title,
+        t.artist,
+        t.album,
+        t.query,
+        t.status,
+        t.ytVideoId,
+        t.ytVideoId && !t.ytVideoId.startsWith('sim_')
+          ? `https://music.youtube.com/watch?v=${t.ytVideoId}`
+          : `https://music.youtube.com/search?q=${encodeURIComponent(t.query)}`
+      ]);
+      const csv = [header, ...rows]
+        .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tunebridge_playlist_export.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Exported playlist CSV!', 'success');
+    }
+
+    // ---------- Modals & Persistence ----------
+    function persistAuthState() {
+      safeSetStorage(STORAGE_KEY, {
+        spotifyClientId: state.spotifyClientId,
+        googleClientId: state.googleClientId,
+        spotifyToken: state.spotifyToken,
+        spotifyExpiresAt: state.spotifyExpiresAt,
+        ytToken: state.ytToken,
+        ytExpiresAt: state.ytExpiresAt
+      });
+    }
+
+    function openSettingsModal() {
+      document.getElementById('inputSpotifyClientId').value = state.spotifyClientId;
+      document.getElementById('inputGoogleClientId').value = state.googleClientId;
+      document.getElementById('redirectUriDisplay').textContent = getRedirectUri();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    // ---------- Initialization & Event Wiring ----------
+    function init() {
+      const saved = safeGetStorage(STORAGE_KEY);
+      if (saved) {
+        state.spotifyClientId = saved.spotifyClientId || '';
+        state.googleClientId = saved.googleClientId || '';
+        state.spotifyToken = saved.spotifyToken || '';
+        state.spotifyExpiresAt = saved.spotifyExpiresAt || 0;
+        state.ytToken = saved.ytToken || '';
+        state.ytExpiresAt = saved.ytExpiresAt || 0;
+      }
+
+      const cached = safeGetStorage(CACHE_KEY);
+      if (cached && typeof cached === 'object') {
+        state.ytCache = cached;
+      }
+      updateCacheCount();
+
+      // Source Tabs
+      document.querySelectorAll('.source-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-source-tab');
+          document.querySelectorAll('.source-tab-btn').forEach(b => {
+            b.classList.remove('bg-white/10', 'text-white');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('bg-white/10', 'text-white');
+          btn.classList.remove('text-slate-400');
+
+          document.getElementById('tabSpotify').classList.toggle('hidden', tab !== 'spotify');
+          document.getElementById('tabFile').classList.toggle('hidden', tab !== 'file');
+          document.getElementById('tabPaste').classList.toggle('hidden', tab !== 'paste');
+        });
+      });
+
+      // Buttons
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+      document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+      document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        state.spotifyClientId = document.getElementById('inputSpotifyClientId').value.trim();
+        state.googleClientId = document.getElementById('inputGoogleClientId').value.trim();
+        persistAuthState();
+        closeSettingsModal();
+        showToast('Client IDs saved locally.', 'success');
+      });
+
+      document.getElementById('btnCopyRedirect').addEventListener('click', () => {
+        const uri = getRedirectUri();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(uri).then(() => showToast('Redirect URI copied!', 'success')).catch(() => fallbackCopy(uri));
+        } else {
+          fallbackCopy(uri);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Redirect URI copied!', 'success');
+      }
+
+      document.getElementById('btnOpenGuide').addEventListener('click', () => document.getElementById('guideModal').classList.remove('hidden'));
+      document.getElementById('btnCloseGuide').addEventListener('click', () => document.getElementById('guideModal').classList.add('hidden'));
+
+      document.getElementById('btnConnectSpotify').addEventListener('click', () => {
+        if (state.spotifyToken) {
+          state.spotifyToken = '';
+          state.spotifyUser = null;
+          state.playlists = [];
+          persistAuthState();
+          updateConnectionUI();
+          showToast('Disconnected Spotify.', 'info');
+        } else {
+          startSpotifyAuth();
+        }
+      });
+
+      document.getElementById('btnConnectYT').addEventListener('click', () => {
+        if (state.ytToken) {
+          state.ytToken = '';
+          state.ytChannelName = '';
+          persistAuthState();
+          updateConnectionUI();
+          showToast('Disconnected YouTube Music.', 'info');
+        } else {
+          startYouTubeAuth();
+        }
+      });
+
+      document.getElementById('btnRefreshSpotify').addEventListener('click', fetchSpotifyProfileAndPlaylists);
+
+      document.getElementById('btnFetchPlaylistUrl').addEventListener('click', () => {
+        const raw = document.getElementById('spotifyUrlInput').value.trim();
+        if (!raw) return;
+        const match = raw.match(/playlist[/:]([a-zA-Z0-9]+)/);
+        const id = match ? match[1] : raw;
+        loadSpotifyPlaylistById(id, '');
+      });
+
+      document.getElementById('btnLoadDemo').addEventListener('click', () => {
+        document.getElementById('targetPlaylistName').value = 'Night Drive Synth & Indie';
+        setTracks(DEMO_TRACKS);
+        showToast('Loaded 10 demo tracks.', 'success');
+      });
+
+      document.getElementById('fileDropInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        let parsed = [];
+        if (file.name.endsWith('.json')) {
+          try {
+            const json = JSON.parse(text);
+            const arr = Array.isArray(json) ? json : (json.tracks || json.items || []);
+            parsed = arr.map((item, idx) => {
+              const t = item.track || item;
+              return {
+                id: `json_${idx}`,
+                title: t.title || t.name || t.trackName || '',
+                artist: t.artist || t.artistName || (Array.isArray(t.artists) ? t.artists.map(a => a.name || a).join(', ') : ''),
+                album: t.album?.name || t.album || ''
+              };
+            }).filter(t => t.title);
+          } catch (err) {
+            showToast('Invalid JSON file.', 'error');
+            return;
+          }
+        } else {
+          parsed = parseCSV(text);
+          if (!parsed.length) parsed = parseLineText(text);
+        }
+
+        if (!parsed.length) {
+          showToast('Could not detect tracks in that file.', 'error');
+          return;
+        }
+        document.getElementById('targetPlaylistName').value = file.name.replace(/\.[^.]+$/, '');
+        setTracks(parsed);
+        showToast(`Imported ${parsed.length} tracks from ${file.name}`, 'success');
+        e.target.value = '';
+      });
+
+      document.getElementById('btnParsePasted').addEventListener('click', () => {
+        const text = document.getElementById('pasteTracksInput').value;
+        const parsed = parseLineText(text);
+        if (!parsed.length) {
+          showToast('Paste at least one track line first.', 'warn');
+          return;
+        }
+        setTracks(parsed);
+        showToast(`Parsed ${parsed.length} tracks.`, 'success');
+      });
+
+      document.getElementById('trackFilterInput').addEventListener('input', (e) => {
+        state.filterQuery = e.target.value;
+        renderTracks();
+      });
+
+      document.getElementById('btnSelectAll').addEventListener('click', () => {
+        const allSelected = state.tracks.length > 0 && state.tracks.every(t => t.selected);
+        state.tracks.forEach(t => { t.selected = !allSelected; });
+        renderTracks();
+        updateQuotaEstimate();
+      });
+
+      document.getElementById('btnClearCache').addEventListener('click', () => {
+        state.ytCache = {};
+        safeSetStorage(CACHE_KEY, {});
+        updateCacheCount();
+        showToast('Cleared local YouTube match cache.', 'info');
+      });
+
+      document.getElementById('btnStartTransfer').addEventListener('click', () => runTransfer(false));
+      document.getElementById('btnSimulateTransfer').addEventListener('click', () => runTransfer(true));
+      document.getElementById('btnExportManifest').addEventListener('click', exportManifestCSV);
+
+      // Handle OAuth Callbacks if returning from Spotify or Google
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('code') && urlParams.get('state') === 'spotify_pkce') {
+        handleSpotifyCallback(urlParams.get('code'));
+      } else if (state.spotifyToken) {
+        fetchSpotifyProfileAndPlaylists();
+      }
+
+      if (window.location.hash && window.location.hash.includes('access_token=')) {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        if (hashParams.get('state') === 'yt_oauth') {
+          handleYouTubeHashCallback(hashParams);
+        }
+      } else if (state.ytToken) {
+        fetchYouTubeChannel();
+      }
+
+      updateConnectionUI();
+      document.getElementById('targetPlaylistName').value = 'Night Drive Synth & Indie';
+      setTracks(DEMO_TRACKS);
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
