@@ -579,14 +579,14 @@
       }
       try {
         showToast(`Loading "${playlistName || playlistId}"...`, 'info');
-        let url = `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks?limit=100`;
+        let url = `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items?limit=100`;
         const collected = [];
         while (url) {
           const res = await fetch(url, { headers: { Authorization: `Bearer ${state.spotifyToken}` } });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error?.message || 'Failed to load playlist tracks');
           for (const item of (data.items || [])) {
-            const t = item.track;
+            const t = item.item || item.track;
             if (!t || !t.name) continue;
             collected.push({
               id: t.id || `sp_${collected.length}`,
@@ -1006,7 +1006,7 @@
         btn.className = 'w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 flex items-center justify-between gap-2 transition';
         btn.innerHTML = `
           <span class="text-xs font-medium text-white truncate"></span>
-          <span class="text-[11px] text-slate-400 shrink-0">${pl.tracks?.total ?? 0} tracks</span>
+          <span class="text-[11px] text-slate-400 shrink-0">${pl.items?.total ?? pl.tracks?.total ?? 0} tracks</span>
         `;
         btn.querySelector('span').textContent = pl.name;
         btn.addEventListener('click', () => loadSpotifyPlaylistById(pl.id, pl.name));
